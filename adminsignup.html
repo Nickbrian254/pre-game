@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Signup</title>
+    <style>
+        body { display: flex; height: 100vh; align-items: center; justify-content: center; font-family: sans-serif; background-color: #f4f4f4; }
+        .form-container { background-color: grey; color: white; border-radius: 8px; width: 400px; padding: 2rem; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h1 { color: white; margin-bottom: 20px; }
+        input { border-radius: 50px; padding: 8px; box-sizing: border-box; border: none; margin: 10px; width: 80%; }
+        button { width: 120px; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; }
+        button:hover { background-color: red; transform: translateY(3px); }
+        .link-text { margin-top: 15px; font-size: 0.8rem; color: #bbb; }
+        .link-text a { color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1>Signup</h1>
+        <form id="signup-form">
+            <input type="text" id="first-name" placeholder="First Name" required><br>
+            <input type="email" id="email" placeholder="Email" required><br>
+            <input type="password" id="password" placeholder="Password" required><br>
+            <input type="password" id="confirm-password" placeholder="Confirm Password" required><br>
+            <button type="submit">SUBMIT</button>
+        </form>
+        <div class="link-text">
+            Already have an account? <a href="adminlog.html">Login here</a>
+        </div>
+    </div>
+
+    <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+    authDomain: "myproject-ed0cb.firebaseapp.com",
+    projectId: "myproject-ed0cb",
+    databaseURL: "https://myproject-ed0cb-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+document.getElementById("signup-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const confirm = document.getElementById("confirm-password").value;
+
+    if (password !== confirm) {
+        alert("Passwords do not match");
+        return;
+    }
+
+    createUserWithEmailAndPassword(auth, email, password)
+        .then((cred) => {
+            return set(ref(db, "users/" + cred.user.uid), {
+                email: email,
+                role: "admin" 
+            });
+        })
+        .then(() => {
+            alert("Account created. Admin access must be approved.");
+            window.location.href = "admin.html";
+        })
+        .catch(err => alert(err.message));
+});
+</script>
+
+</body>
+</html>

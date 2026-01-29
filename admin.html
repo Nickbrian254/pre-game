@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f4f4;
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            background: #111;
+            color: white;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .sidebar a:hover {
+            background: #333;
+        }
+
+        /* Main content */
+        .main {
+            flex: 1;
+            padding: 30px;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: black;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #333;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>Admin Panel</h2>
+        <a href="#" onclick="showSection('products')">Products</a>
+        <a href="#" onclick="showSection('sales')">Sales</a>
+                <a href="#" onclick="showSection('upload')">Upload Product</a>
+        <a href="adminout.html">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+
+        <!-- Upload Section -->
+        <div id="upload" class="section">
+            <h3>Upload New Product</h3>
+            <input type="text" id="prod-name" placeholder="Product Name">
+            <input type="number" id="prod-price" placeholder="Price (Ksh)">
+            <input type="file" id="prod-image">
+            <button id="upload-btn">Upload to Shop</button>
+        </div>
+
+        <!-- Products Section -->
+        <div id="products" class="section hidden">
+            <h3>Products</h3>
+            <div id="product-list" class="products-grid"></div>
+        </div>
+
+        <!-- Sales Section -->
+        <div id="sales" class="section hidden">
+            <h3>Sales</h3>
+            <p>Sales data will appear here.</p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function showSection(sectionId) {
+        document.querySelectorAll('.section').forEach(section => {
+            section.classList.add('hidden');
+        });
+        document.getElementById(sectionId).classList.remove('hidden');
+    }
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+        authDomain: "myproject-ed0cb.firebaseapp.com",
+        projectId: "myproject-ed0cb",
+        databaseURL: "https://myproject-ed0cb-default-rtdb.firebaseio.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/djtnlhx9z/image/upload";
+    const UPLOAD_PRESET = "new_preset";
+
+    const uploadBtn = document.getElementById("upload-btn");
+    const productList = document.getElementById("product-list");
+
+    uploadBtn.addEventListener("click", async () => {
+        const file = document.getElementById("prod-image").files[0];
+        const name = document.getElementById("prod-name").value;
+        const price = document.getElementById("prod-price").value;
+
+        if (!file || !name || !price) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", UPLOAD_PRESET);
+
+        try {
+            const res = await fetch(CLOUDINARY_URL, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await res.json();
+
+            await push(ref(db, "products"), {
+                name: name,
+                price: price,
+                image: data.secure_url
+            });
+
+            alert("Product Uploaded!");
+
+            document.getElementById("prod-name").value = "";
+            document.getElementById("prod-price").value = "";
+            document.getElementById("prod-image").value = "";
+        } catch (error) {
+            console.error(error);
+            alert("Upload failed");
+        }
+    });
+
+    // LOAD PRODUCTS FROM FIREBASE
+    onValue(ref(db, "products"), (snapshot) => {
+        productList.innerHTML = "";
+
+        if (!snapshot.exists()) {
+            productList.innerHTML = "<p>No products uploaded yet.</p>";
+            return;
+        }
+
+        snapshot.forEach(childSnapshot => {
+            const product = childSnapshot.val();
+
+            const card = document.createElement("div");
+            card.className = "product-card";
+
+            card.innerHTML = `
+                <img src="${product.image}">
+                <h4>${product.name}</h4>
+                <p>Ksh ${product.price}</p>
+            `;
+
+            productList.appendChild(card);
+        });
+    });
+</script>
+
+</body>
+</html>
