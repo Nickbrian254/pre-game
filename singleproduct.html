@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRE-GAME | Product</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background: #f9f9f9;
+}
+
+/* NAVBAR */
+nav {
+    background-color: #000;
+    padding: 1rem 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+nav h1 {
+    color: white;
+    letter-spacing: 2px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 20px;
+}
+
+/* PRODUCT LAYOUT */
+.product-container {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+}
+
+/* IMAGE */
+.product-container img {
+    width: 100%;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+/* DETAILS */
+.product-details h2 {
+    font-size: 2rem;
+    margin-bottom: 15px;
+}
+
+.product-details p {
+    margin-bottom: 10px;
+    color: #555;
+}
+
+.price {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 20px 0;
+}
+
+/* QUANTITY */
+.quantity-box {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.quantity-box button {
+    width: 40px;
+    height: 40px;
+    font-size: 1.5rem;
+    border: none;
+    background: #000;
+    color: white;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.quantity-box span {
+    font-size: 1.3rem;
+    min-width: 30px;
+    text-align: center;
+}
+
+/* ADD TO CART */
+.add-cart-btn {
+    padding: 14px;
+    width: 100%;
+    font-size: 1rem;
+    background: #000;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    .product-container {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+    <h1>PRE-GAME</h1>
+    <div>
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+    </div>
+</nav>
+
+<!-- PRODUCT -->
+<div class="product-container">
+    <img id="product-image" src="">
+    
+    <div class="product-details">
+        <h2 id="product-name"></h2>
+        <p id="product-category"></p>
+        <p id="product-description"></p>
+        <div class="price">Ksh <span id="product-price"></span></div>
+
+        <!-- QUANTITY -->
+        <div class="quantity-box">
+            <button onclick="decreaseQty()">−</button>
+            <span id="quantity">1</span>
+            <button onclick="increaseQty()">+</button>
+        </div>
+
+        <!-- ADD TO CART -->
+        <button class="add-cart-btn" onclick="addToCart()">
+            Add to Cart
+        </button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+    databaseURL: "https://myproject-ed0cb-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const params = new URLSearchParams(window.location.search);
+const productId = params.get("id");
+
+let productData = null;
+let quantity = 1;
+
+/* LOAD PRODUCT */
+async function loadProduct() {
+    if (!productId) return;
+
+    const snapshot = await get(ref(db, `products/${productId}`));
+    if (!snapshot.exists()) return;
+
+    productData = snapshot.val();
+
+    document.getElementById("product-image").src = productData.image;
+    document.getElementById("product-name").textContent = productData.name;
+    document.getElementById("product-price").textContent = productData.price;
+    document.getElementById("product-category").textContent =
+        `Category: ${productData.category}`;
+    document.getElementById("product-description").textContent =
+        productData.description || "No description available.";
+}
+
+loadProduct();
+
+/* QUANTITY CONTROLS */
+window.increaseQty = function () {
+    quantity++;
+    document.getElementById("quantity").textContent = quantity;
+};
+
+window.decreaseQty = function () {
+    if (quantity > 1) {
+        quantity--;
+        document.getElementById("quantity").textContent = quantity;
+    }
+};
+
+/* ADD TO CART */
+window.addToCart = function () {
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    const existing = cart.find(item => item.id === productId);
+
+    if (existing) {
+        existing.quantity += quantity;
+    } else {
+        cart.push({
+            id: productId,
+            name: productData.name,
+            price: productData.price,
+            image: productData.image,
+            quantity: quantity
+        });
+    }
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+    alert("Added to cart 🛒");
+};
+</script>
+
+</body>
+</html>

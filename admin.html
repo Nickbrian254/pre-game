@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f4f4f4;
+}
+
+.dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 240px;
+    background: #111;
+    color: white;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.sidebar a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+}
+
+.sidebar a:hover {
+    background: #333;
+}
+
+.main {
+    flex: 1;
+    padding: 30px;
+}
+
+.section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+button {
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+    background: black;
+    color: white;
+}
+
+button:hover {
+    background: #333;
+}
+
+.btn-edit {
+    background: #007bff;
+}
+
+.btn-delete {
+    background: #dc3545;
+}
+
+.hidden {
+    display: none;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.product-card {
+    background: #fafafa;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.product-card img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #111;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h2>Admin Panel</h2>
+    <a href="#" onclick="showSection('products')">Products</a>
+    <a href="#" onclick="showSection('upload')">Upload Product</a>
+    <a href="#" onclick="showSection('sales')">Sales</a>
+    <a href="adminout.html">Logout</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- UPLOAD -->
+<div id="upload" class="section hidden">
+    <h3>Upload Product</h3>
+    <input type="text" id="prod-name" placeholder="Product Name">
+    <input type="number" id="prod-price" placeholder="Price (Ksh)">
+    <select id="prod-category">
+        <option value="">Select Category</option>
+        <option>Games</option>
+        <option>Consoles</option>
+        <option>Accessories</option>
+    </select>
+    <input type="file" id="prod-image">
+    <button onclick="uploadProduct()">Upload Product</button>
+</div>
+
+<!-- PRODUCTS -->
+<div id="products" class="section">
+    <h3>Products</h3>
+    <div id="product-list" class="products-grid"></div>
+</div>
+
+<!-- SALES -->
+<div id="sales" class="section hidden">
+    <h3>Sales</h3>
+    <h4 id="total-revenue">Total Revenue: Ksh 0</h4>
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Qty</th>
+                <th>Total</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="sales-list"></tbody>
+    </table>
+</div>
+
+</div>
+</div>
+
+<script>
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+}
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove, update } 
+from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+/* FIREBASE CONFIG */
+const firebaseConfig = {
+    apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+    databaseURL: "https://myproject-ed0cb-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const productsRef = ref(db, "products");
+const salesRef = ref(db, "sales");
+
+/* UPLOAD PRODUCT */
+window.uploadProduct = async () => {
+    const name = document.getElementById("prod-name").value;
+    const price = document.getElementById("prod-price").value;
+    const category = document.getElementById("prod-category").value;
+    const file = document.getElementById("prod-image").files[0];
+
+    if (!name || !price || !category || !file) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "new_preset");
+
+    try {
+        const res = await fetch(
+            "https://api.cloudinary.com/v1_1/djtnlhx9z/image/upload",
+            { method: "POST", body: formData }
+        );
+
+        const data = await res.json();
+
+        if (!data.secure_url) {
+            alert("Image upload failed");
+            return;
+        }
+
+        await push(productsRef, {
+            name,
+            price,
+            category,
+            image: data.secure_url
+        });
+
+        alert("Product uploaded successfully");
+
+        document.getElementById("prod-name").value = "";
+        document.getElementById("prod-price").value = "";
+        document.getElementById("prod-category").value = "";
+        document.getElementById("prod-image").value = "";
+
+    } catch (err) {
+        console.error(err);
+        alert("Upload failed – check console");
+    }
+};
+
+/* LOAD PRODUCTS */
+onValue(productsRef, snapshot => {
+    const list = document.getElementById("product-list");
+    list.innerHTML = "";
+
+    snapshot.forEach(child => {
+        const p = child.val();
+        const id = child.key;
+
+        const card = document.createElement("div");
+        card.className = "product-card";
+
+        card.innerHTML = `
+            <img src="${p.image}">
+            <h4>${p.name}</h4>
+            <p>${p.category}</p>
+            <p>Ksh ${p.price}</p>
+            <div class="actions">
+                <button class="btn-edit">Edit</button>
+                <button class="btn-delete">Delete</button>
+            </div>
+        `;
+
+        card.querySelector(".btn-delete").onclick = () => {
+            if (confirm("Delete this product?")) {
+                remove(ref(db, "products/" + id));
+            }
+        };
+
+        card.querySelector(".btn-edit").onclick = () => {
+            const newName = prompt("New name:", p.name);
+            const newPrice = prompt("New price:", p.price);
+            const newCategory = prompt("Category:", p.category);
+
+            if (newName && newPrice && newCategory) {
+                update(ref(db, "products/" + id), {
+                    name: newName,
+                    price: newPrice,
+                    category: newCategory
+                });
+            }
+        };
+
+        list.appendChild(card);
+    });
+});
+
+/* LOAD SALES */
+onValue(salesRef, snapshot => {
+    const salesList = document.getElementById("sales-list");
+    const revenueText = document.getElementById("total-revenue");
+
+    salesList.innerHTML = "";
+    let totalRevenue = 0;
+
+    snapshot.forEach(child => {
+        const s = child.val();
+        totalRevenue += Number(s.total);
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${s.productName}</td>
+            <td>Ksh ${s.price}</td>
+            <td>${s.quantity}</td>
+            <td>Ksh ${s.total}</td>
+            <td>${s.date}</td>
+        `;
+        salesList.appendChild(row);
+    });
+
+    revenueText.textContent = "Total Revenue: Ksh " + totalRevenue;
+});
+</script>
+
+</body>
+</html>

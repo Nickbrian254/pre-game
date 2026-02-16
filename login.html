@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Login</title>
+    <style>
+        body { display: flex; height: 100vh; align-items: center; justify-content: center; font-family: sans-serif; background-color: #f4f4f4; }
+        .form-container { background-color: black; color: white; border-radius: 8px; width: 320px; padding: 2rem; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h1 { color: white; }
+        input { border-radius: 50px; padding: 8px; margin: 10px; border: none; width: 85%; }
+        button { width: 100px; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        button:hover { background-color: red; transform: translateY(3px);
+        transition: 5s; }
+        .link-text { margin-top: 15px; font-size: 0.8rem; color: #bbb; }
+        .link-text a { color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1>Login</h1>
+        <form id="login-form">
+            <input type="email" id="email" placeholder="Enter your email" required><br>
+            <input type="password" id="password" placeholder="Enter your password" required><br>
+            <button type="submit">SUBMIT</button>
+        </form>
+        <div class="link-text">
+            New user? <a href="signup.html">Create an account</a> <br>
+            <a href="adminlog.html">Admin Panel</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+            authDomain: "myproject-ed0cb.firebaseapp.com",
+            projectId: "myproject-ed0cb",
+            storageBucket: "myproject-ed0cb.firebasestorage.app",
+            messagingSenderId: "817647223255",
+            appId: "1:817647223255:web:084bfecebcdbae5d8e4b92"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const loginForm = document.getElementById('login-form');
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then((userCredential) => {
+                    alert("Welcome back!");
+                     window.location.href = "index.html"; // Redirect to your actual app page
+                })
+                .catch((error) => alert("Login failed: " + error.message));
+        });
+    </script>
+</body>
+</html>

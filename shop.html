@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRE-GAME | Shop</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background-color: white;
+}
+
+/* NAVBAR */
+nav {
+    background-color: #000;
+    padding: 1rem 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+nav h1 {
+    color: white;
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    margin-left: 20px;
+    font-size: 0.9rem;
+}
+
+/* TITLE */
+h3 {
+    font-size: 200%;
+    text-align: center;
+    padding: 20px;
+    font-family: 'Times New Roman', Times, serif;
+}
+
+/* FILTER BAR */
+.filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.filter-bar button {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: 1px solid #000;
+    background: white;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.filter-bar button.active,
+.filter-bar button:hover {
+    background: #000;
+    color: white;
+}
+
+/* SHOP GRID */
+#shop-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 30px;
+    padding: 0 5% 50px 5%;
+}
+
+.product-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #eee;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.product-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+.product-card img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+}
+
+.card-details {
+    padding: 20px;
+}
+
+.card-details h4 {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+}
+
+.price {
+    font-weight: 700;
+    font-size: 1.2rem;
+    display: block;
+    margin-bottom: 15px;
+}
+
+/* BUY BUTTON */
+.buy-btn {
+    width: 100%;
+    padding: 12px;
+    background: #000;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav>
+    <h1>PRE-GAME</h1>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="login.html">Login</a>
+        <a href="admin.html">Admin</a>
+        <a href="shop.html">Shop</a>
+    </div>
+</nav>
+
+<h3>Our Shop</h3>
+
+<!-- CATEGORY FILTER -->
+<div class="filter-bar">
+    <button class="active" data-category="All">All</button>
+    <button data-category="Games">Games</button>
+    <button data-category="Consoles">Consoles</button>
+    <button data-category="Accessories">Accessories</button>
+</div>
+
+<!-- PRODUCTS -->
+<div id="shop-container"></div>
+
+<!-- FOOTER -->
+<footer>
+    <nav>
+        <p style="color:white;">Copyright PRE-GAME 2025</p>
+    </nav>
+</footer>
+
+<!-- SCRIPT -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+/* FIREBASE CONFIG */
+const firebaseConfig = {
+    apiKey: "AIzaSyAWif31HpLWb9MjswqKApBQ8I9IMAKURE8",
+    databaseURL: "https://myproject-ed0cb-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const shopContainer = document.getElementById("shop-container");
+const filterButtons = document.querySelectorAll(".filter-bar button");
+
+let allProducts = [];
+
+/* LOAD PRODUCTS */
+onValue(ref(db, "products"), snapshot => {
+    allProducts = [];
+
+    snapshot.forEach(child => {
+        allProducts.push({
+            id: child.key,
+            ...child.val()
+        });
+    });
+
+    displayProducts("All");
+});
+
+/* DISPLAY PRODUCTS */
+function displayProducts(category) {
+    shopContainer.innerHTML = "";
+
+    const filteredProducts = category === "All"
+        ? allProducts
+        : allProducts.filter(p => p.category === category);
+
+    filteredProducts.forEach(product => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+
+        card.innerHTML = `
+            <img src="${product.image}">
+            <div class="card-details">
+                <h4>${product.name}</h4>
+                <span class="price">Ksh ${product.price}</span>
+                <button class="buy-btn" onclick="goToProduct('${product.id}')">
+                    Buy
+                </button>
+            </div>
+        `;
+
+        shopContainer.appendChild(card);
+    });
+}
+
+/* FILTER EVENTS */
+filterButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        filterButtons.forEach(b => b.classList.remove("active"));
+        button.classList.add("active");
+        displayProducts(button.dataset.category);
+    });
+});
+
+/* REDIRECT TO SINGLE PRODUCT */
+window.goToProduct = function (productId) {
+    window.location.href = `singleproduct.html?id=${productId}`;
+};
+</script>
+
+</body>
+</html>
